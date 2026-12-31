@@ -317,22 +317,35 @@ def analyze(candles: Sequence[Mapping[str, Any]], symbol: str = "BTC/USDT") -> d
 
 
 def build_snapshot(
-    window: Mapping[str, Any],
+    window: Any,
     config: StructureConfig,
     *,
     profile: str = "web",
-    htf_window: Mapping[str, Any] | None = None,
+    htf_window: Any = None,
 ) -> dict[str, Any]:
-    symbol = str(window.get("symbol", "BTC/USDT"))
-    timeframe = str(window.get("timeframe", "15m"))
-    candles = window.get("candles") or []
+    if hasattr(window, "to_dict"):
+        win = window.to_dict()
+    elif isinstance(window, Mapping):
+        win = dict(window)
+    else:
+        win = {}
+
+    if hasattr(htf_window, "to_dict"):
+        htf = htf_window.to_dict()
+    elif isinstance(htf_window, Mapping):
+        htf = dict(htf_window)
+    else:
+        htf = {}
+
+    symbol = str(win.get("symbol", "BTC/USDT"))
+    timeframe = str(win.get("timeframe", "15m"))
+    candles = win.get("candles") or []
     analysis = analyze(candles, symbol=symbol)
 
     htf_bias = "neutral"
-    if isinstance(htf_window, Mapping):
-        htf_candles = htf_window.get("candles") or []
-        if len(htf_candles) >= 2:
-            htf_bias = "bullish" if float(htf_candles[-1]["c"]) >= float(htf_candles[-2]["c"]) else "bearish"
+    htf_candles = htf.get("candles") or []
+    if len(htf_candles) >= 2:
+        htf_bias = "bullish" if float(htf_candles[-1]["c"]) >= float(htf_candles[-2]["c"]) else "bearish"
 
     digest = hashlib.sha256(f"{symbol}|{timeframe}|{len(candles)}|{profile}".encode()).hexdigest()[:12]
     last_t = int(candles[-1]["t"]) if candles else None
@@ -346,10 +359,10 @@ def build_snapshot(
         "profile": profile if profile in DEFAULT_PROFILES else "web",
         "config_version": config.schema_version,
         "last_candle_t": last_t,
-        "market_open": bool(window.get("market_open", True)),
-        "degraded": bool(window.get("degraded", True)),
-        "synthetic": bool(window.get("synthetic", True)),
-        "stale": bool(window.get("stale", False)),
+        "market_open": bool(win.get("market_open", True)),
+        "degraded": bool(win.get("degraded", True)),
+        "synthetic": bool(win.get("synthetic", True)),
+        "stale": bool(win.get("stale", False)),
         "htf_bias": htf_bias,
         "analysis": analysis,
         "draws": [
@@ -364,3 +377,4 @@ def build_snapshot(
         ],
         "advisory_only": True,
     }
+
