@@ -1,29 +1,4 @@
-"""Raj Indicator - backend/data_feed.py
-
-Zero-cost, broker-first candle ingestion for the Raj Indicator terminal.
-
-Design rules (zero-trust + zero-cost):
-  * Every symbol is normalised and whitelisted against ``markets_override`` in
-    structures_config.json. No free-form symbol ever reaches a URL.
-  * Every candle payload is validated (finite, ordered, OHLC-consistent) before
-    it can touch the cache or the structure engine. Malformed rows are dropped,
-    never repaired.
-  * Providers are optional. If a provider is rate-limited, offline, or simply
-    not installed, the orchestrator degrades to cache, then to a DETERMINISTIC
-    synthetic series that is always flagged ``synthetic=True, degraded=True``.
-  * Nothing here places, modifies or closes an order, and nothing here reads a
-    broker order book. Item 21 (resting/clustered pending orders) is an
-    estimate derived from public price action only.
-  * Memory is bounded: rolling deques per (symbol, timeframe) and an LRU cap on
-    the number of cached keys, sized for a Render free-tier 512 MB instance.
-
-Public surface:
-    normalize_symbol() / resolve_timeframe() / validate_candles()
-    market_state() / evaluate_freshness()
-    CandleCache / CandleWindow
-    FeedOrchestrator.get() / .get_htf() / .status() / .aclose()
-    synthetic_candles()  (deterministic, used by tests and offline mode)
-"""
+"""Raj Indicator - backend/data_feed.py"""
 
 from __future__ import annotations
 
@@ -36,17 +11,12 @@ import random
 import re
 import time
 from collections import OrderedDict, deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable, Iterable, Mapping, Protocol, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 log = logging.getLogger("raj.data_feed")
 
-# --------------------------------------------------------------------------- #
-# Constants
-# --------------------------------------------------------------------------- #
-
-#: timeframe label -> seconds per bar
 TIMEFRAMES: dict[str, int] = {
     "1m": 60,
     "5m": 300,
@@ -57,7 +27,6 @@ TIMEFRAMES: dict[str, int] = {
     "1D": 86400,
 }
 
-#: timeframe -> higher timeframe used for HTF bias (confirmation_gate stage 1)
 HTF_MAP: dict[str, str] = {
     "1m": "15m",
     "5m": "15m",
@@ -71,7 +40,6 @@ HTF_MAP: dict[str, str] = {
 SYMBOL_RE = re.compile(r"^[A-Z0-9]{3,12}$")
 _FINITE = math.isfinite
 
-#: tick/quote seeds for the synthetic fallback (deterministic, not market data)
 SYNTHETIC_SEED_PRICE: dict[str, float] = {
     "XAU/USD": 2350.00,
     "EUR/USD": 1.08500,
@@ -81,8 +49,6 @@ SYNTHETIC_DEFAULT_PRICE = 100.0
 
 
 class FeedError(RuntimeError):
-    """Base class for feed failures. Never contains secrets or URLs with keys."""
-
     def __init__(self, code: str, message: str, detail: str | None = None) -> None:
         super().__init__(message)
         self.code = code
@@ -98,21 +64,13 @@ class FeedError(RuntimeError):
 
 class SymbolNotAllowed(FeedError):
     def __init__(self, symbol: str) -> None:
-        super().__init__(
-            "symbol.not_allowed",
-            "Symbol is not enabled for this terminal.",
-            f"rejected={symbol[:24]!r}",
-        )
+        super().__init__("symbol.not_allowed", "Symbol is not enabled for this terminal.", f"rejected={symbol[:24]!r}")
         self.symbol = symbol
 
 
 class TimeframeNotAllowed(FeedError):
     def __init__(self, timeframe: str) -> None:
-        super().__init__(
-            "timeframe.not_allowed",
-            "Timeframe is not supported.",
-            f"rejected={timeframe[:12]!r}",
-        )
+        super().__init__("timeframe.not_allowed", "Timeframe is not supported.", f"rejected={timeframe[:12]!r}")
 
 
 class ProviderUnavailable(FeedError):
@@ -120,26 +78,14 @@ class ProviderUnavailable(FeedError):
         super().__init__("provider.unavailable", "Market data provider unavailable.", f"{provider}:{reason}")
 
 
-# --------------------------------------------------------------------------- #
-# Symbol + timeframe normalisation
-# --------------------------------------------------------------------------- #
-
 _SEPARATORS = re.compile(r"[\s/\\|:_-]+")
 
 
 def _fold(raw: str) -> str:
-    """Uppercase, strip separators. Used only for comparison, never for URLs."""
     return _SEPARATORS.sub("", str(raw).strip().upper())
 
 
 class SymbolTable:
-    """Canonical symbol whitelist built from markets_override.
-
-    Accepts ``XAU/USD``, ``xauusd``, ``GOLD``, ``XBT/USDT`` and returns the
-    canonical ``XAU/USD`` / ``BTC/USDT`` form. Anything outside the whitelist
-    raises :class:`SymbolNotAllowed`.
-    """
-
     def __init__(self, markets: Mapping[str, Mapping[str, Any]]) -> None:
         self._canonical: dict[str, str] = {}
         self._alias: dict[str, str] = {}
@@ -170,12 +116,10 @@ class SymbolTable:
         return canonical
 
     def provider_key(self, canonical: str) -> str:
-        """Compact exchange ticker form (no separators), e.g. ``XAUUSD``."""
         return _fold(canonical)
 
 
 def resolve_timeframe(raw: str) -> str:
-    """Case/format tolerant timeframe resolution -> canonical label."""
     if not isinstance(raw, str) or not raw.strip():
         raise TimeframeNotAllowed(str(raw)[:12])
     candidate = raw.strip()
@@ -185,17 +129,14 @@ def resolve_timeframe(raw: str) -> str:
     for label in TIMEFRAMES:
         if label.lower() == low:
             return label
-    # 60 -> 1H, 240 -> 4H, 1d -> 1D, d1 -> 1D
-    aliases = {"1d": "1D", "d1": "1D", "4h": "4H", "h4": "4H", "1h": "1H", "h1": "1H",
-               "15min": "15m", "15": "15m", "5": "5m", "1": "1m", "30": "30m"}
+    aliases = {
+        "1d": "1D", "d1": "1D", "4h": "4H", "h4": "4H", "1h": "1H", "h1": "1H",
+        "15min": "15m", "15": "15m", "5": "5m", "1": "1m", "30": "30m",
+    }
     if low in aliases:
         return aliases[low]
     raise TimeframeNotAllowed(raw)
 
-
-# --------------------------------------------------------------------------- #
-# Candle validation
-# --------------------------------------------------------------------------- #
 
 @dataclass(frozen=True)
 class ValidationReport:
@@ -223,13 +164,6 @@ def validate_candles(
     now_ms: int | None = None,
     future_skew_ms: int = 120_000,
 ) -> ValidationReport:
-    """Strict OHLCV validation. Returns accepted candles in ascending time order.
-
-    Rejections: non-finite values, high < low, open/close outside [low, high],
-    non-positive or duplicated timestamps, timestamps far in the future, and
-    zero-range bars with zero volume (dead ticks). The last ``max_bars`` rows
-    are kept so memory stays bounded.
-    """
     now_ms = int(time.time() * 1000) if now_ms is None else now_ms
     accepted: list[dict[str, Any]] = []
     reasons: list[str] = []
@@ -280,10 +214,6 @@ def validate_candles(
     return ValidationReport(tuple(accepted), dropped, tuple(sorted(set(reasons))))
 
 
-# --------------------------------------------------------------------------- #
-# Market calendar + freshness
-# --------------------------------------------------------------------------- #
-
 def _utc_now(now_s: float | None = None) -> datetime:
     return datetime.fromtimestamp(time.time() if now_s is None else now_s, tz=timezone.utc)
 
@@ -292,24 +222,18 @@ def _minutes(hhmm: str) -> int:
     try:
         h, m = hhmm.split(":")
         return int(h) * 60 + int(m)
-    except Exception:  # pragma: no cover - config is validated upstream
+    except Exception:
         return 0
 
 
 def market_state(symbol: str, market_cfg: Mapping[str, Any], now_s: float | None = None) -> dict[str, Any]:
-    """Return {'open', 'session', 'blocked', 'reason'} for a symbol right now.
-
-    FX/metals close over the weekend (Fri 21:00 UTC -> Sun 21:00 UTC) and have
-    provider rollover windows; crypto is 24x7. This only affects freshness
-    reporting and the gate's session filter - it never blocks rendering.
-    """
     now = _utc_now(now_s)
     session_cfg = market_cfg.get("spread_session_filter", {}) or {}
     model = str(session_cfg.get("session_model", "")).lower()
     if model == "24x7":
         return {"open": True, "session": "24x7", "blocked": None, "reason": None}
 
-    weekday = now.weekday()  # 0=Mon .. 6=Sun
+    weekday = now.weekday()
     minutes = now.hour * 60 + now.minute
     if weekday == 5 or (weekday == 4 and minutes >= 21 * 60) or (weekday == 6 and minutes < 21 * 60):
         return {"open": False, "session": None, "blocked": None, "reason": "market_weekend"}
@@ -339,7 +263,6 @@ def evaluate_freshness(
     stale_bar_multiple: int = 3,
     grace_s: int = 120,
 ) -> tuple[bool, str | None]:
-    """(stale, reason). Market-closed windows are never reported as stale."""
     if last_candle_open_ms is None:
         return True, "no_data"
     if not state.get("open", True):
@@ -351,10 +274,6 @@ def evaluate_freshness(
         return True, "stale_feed"
     return False, None
 
-
-# --------------------------------------------------------------------------- #
-# Candle window + cache
-# --------------------------------------------------------------------------- #
 
 @dataclass(frozen=True)
 class CandleWindow:
@@ -396,8 +315,6 @@ class CandleWindow:
 
 
 class CandleCache:
-    """Bounded LRU of rolling deques. Memory-safe for Render free tier."""
-
     def __init__(self, max_keys: int = 24, max_candles: int = 600) -> None:
         self.max_keys = max(1, int(max_keys))
         self.max_candles = max(60, int(max_candles))
@@ -482,10 +399,6 @@ class CandleCache:
         }
 
 
-# --------------------------------------------------------------------------- #
-# Deterministic synthetic fallback
-# --------------------------------------------------------------------------- #
-
 def synthetic_candles(
     symbol: str,
     timeframe: str,
@@ -494,19 +407,10 @@ def synthetic_candles(
     anchor_ms: int | None = None,
     fixed_clock: bool = False,
 ) -> list[dict[str, Any]]:
-    """Deterministic pseudo-market series used ONLY when no real feed exists.
-
-    Always surfaced with ``synthetic=True`` and ``degraded=True`` so the UI can
-    label it. Never presented as live market data. Deterministic for a given
-    (symbol, timeframe, anchor_ms) so tests are reproducible.
-    """
     tf_s = TIMEFRAMES[resolve_timeframe(timeframe)]
     step_ms = tf_s * 1000
     if anchor_ms is None:
-        if fixed_clock:
-            anchor_ms = 1_700_000_000_000  # deterministic anchor for tests
-        else:
-            anchor_ms = int(time.time() * 1000) // step_ms * step_ms
+        anchor_ms = 1_700_000_000_000 if fixed_clock else (int(time.time() * 1000) // step_ms * step_ms)
     anchor_ms = int(anchor_ms) // step_ms * step_ms
 
     seed = int.from_bytes(hashlib.sha256(f"{symbol}|{timeframe}".encode()).digest()[:8], "big")
@@ -523,4 +427,131 @@ def synthetic_candles(
         span = abs(c - o) + abs(rng.gauss(0, vol * 0.6))
         h = max(o, c) + span * rng.random() * 0.6
         l = max(min(o, c) - span * rng.random() * 0.6, 1e-9)
+        v = max(10.0, abs(rng.gauss(100.0, 35.0)))
+        out.append({"t": int(t), "o": float(o), "h": float(h), "l": float(l), "c": float(c), "v": float(v)})
+        price = c
+        t += step_ms
+    return out
 
+
+class FeedOrchestrator:
+    def __init__(
+        self,
+        symbols: SymbolTable,
+        markets: Mapping[str, Mapping[str, Any]],
+        *,
+        offline: bool = False,
+        max_candles: int = 600,
+        timeout_s: float = 8.0,
+        stale_bar_multiple: int = 3,
+        cache: CandleCache | None = None,
+    ) -> None:
+        self.symbols = symbols
+        self.markets = dict(markets)
+        self.offline = bool(offline or os.environ.get("RAJ_OFFLINE", "").strip().lower() in {"1", "true", "yes", "on"})
+        self.max_candles = int(max_candles)
+        self.timeout_s = float(timeout_s)
+        self.stale_bar_multiple = int(stale_bar_multiple)
+        self.cache = cache or CandleCache(max_candles=self.max_candles)
+        self._client = None
+
+    async def _fetch_binance_klines(self, canonical: str, tf: str, limit: int) -> list[dict[str, Any]] | None:
+        if self.offline or canonical != "BTC/USDT":
+            return None
+        interval_map = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1h", "4H": "4h", "1D": "1d"}
+        interval = interval_map.get(tf)
+        if not interval:
+            return None
+        try:
+            import httpx
+        except ImportError:
+            return None
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=self.timeout_s)
+        url = "https://api.binance.com/api/v3/klines"
+        params = {"symbol": "BTCUSDT", "interval": interval, "limit": min(max(limit, 50), 1000)}
+        resp = await self._client.get(url, params=params)
+        resp.raise_for_status()
+        raw = resp.json()
+        if not isinstance(raw, list):
+            return None
+        return [
+            {"t": int(r[0]), "o": float(r[1]), "h": float(r[2]), "l": float(r[3]), "c": float(r[4]), "v": float(r[5])}
+            for r in raw
+            if isinstance(r, list) and len(r) >= 6
+        ]
+
+    async def get(self, symbol: str, timeframe: str, limit: int | None = None) -> CandleWindow:
+        canonical = self.symbols.normalize(symbol)
+        tf = resolve_timeframe(timeframe)
+        bars = min(int(limit) if limit else self.max_candles, self.max_candles)
+        market_cfg = self.markets.get(canonical, {})
+        state = market_state(canonical, market_cfg)
+        now_ms = int(time.time() * 1000)
+
+        chain: list[str] = []
+        rows: list[dict[str, Any]] | None = None
+        source = "synthetic"
+        synthetic = True
+        degraded = True
+
+        if not self.offline:
+            chain.append("binance")
+            try:
+                fetched = await self._fetch_binance_klines(canonical, tf, bars)
+                if fetched:
+                    rows = fetched
+                    source = "binance"
+                    synthetic = False
+                    degraded = False
+            except Exception as exc:
+                log.warning("feed_fetch_failed symbol=%s tf=%s err=%s", canonical, tf, type(exc).__name__)
+
+        if rows is None:
+            cached = await self.cache.peek(canonical, tf)
+            if cached and cached.candles:
+                chain.append("cache")
+                stale, reason = evaluate_freshness(cached.candles[-1]["t"], tf, state, stale_bar_multiple=self.stale_bar_multiple)
+                out_candles = cached.candles[-bars:]
+                return CandleWindow(
+                    symbol=canonical,
+                    timeframe=tf,
+                    candles=out_candles,
+                    source=cached.source,
+                    fetched_at_ms=cached.fetched_at_ms,
+                    degraded=True,
+                    synthetic=cached.synthetic,
+                    stale=stale,
+                    stale_reason=reason or "cache_fallback",
+                    market_open=bool(state.get("open", True)),
+                    session=state.get("session"),
+                    dropped_rows=0,
+                    fallback_chain=tuple(chain),
+                )
+            chain.append("synthetic")
+            rows = synthetic_candles(canonical, tf, limit=bars)
+
+        report = validate_candles(rows, max_bars=self.max_candles, now_ms=now_ms)
+        valid_rows = list(report.candles) if report.candles else synthetic_candles(canonical, tf, limit=bars)
+        last_t = valid_rows[-1]["t"] if valid_rows else None
+        stale, reason = evaluate_freshness(last_t, tf, state, stale_bar_multiple=self.stale_bar_multiple)
+
+        window = await self.cache.merge(
+            canonical,
+            tf,
+            valid_rows,
+            {
+                "source": source,
+                "fetched_at_ms": now_ms,
+                "degraded": degraded or stale,
+                "synthetic": synthetic,
+                "stale": stale,
+                "stale_reason": reason,
+                "market_open": bool(state.get("open", True)),
+                "session": state.get("session"),
+                "dropped_rows": report.dropped,
+                "fallback_chain": tuple(chain),
+            },
+        )
+        if len(window.candles) > bars:
+            retur
