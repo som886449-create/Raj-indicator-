@@ -495,7 +495,7 @@ async def ws_structures(
                 if not window.market_open:
                     seq += 1
                     await _send(websocket, {"v": 1, "type": "gate", "seq": seq, "gate": snapshot["analysis"]["gate"]})
-       else:
+            else:
                 idle_rounds += 1
                 if idle_rounds >= 3:
                     seq += 1
@@ -509,4 +509,3 @@ async def ws_structures(
         state.ws_clients = max(0, state.ws_clients - 1)
         with contextlib.suppress(Exception):
             await websocket.close()
-
