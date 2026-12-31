@@ -1,0 +1,19 @@
+--- /dev/null
++++ b/backend/requirements.txt
+@@ -0,0 +1,16 @@
++# Raj Indicator - Step 2 backend dependencies
++# Target: Render free tier (512 MB, single uvicorn worker).
++# Keep this list minimal: every extra package costs cold-start time and RAM.
++
++fastapi==0.115.6
++uvicorn[standard]==0.34.0
++httpx==0.28.1
++
++# Notes
++# - httpx is the only outbound HTTP client and is used solely by the public
++#   key-less providers in backend/data_feed.py (Binance klines, Yahoo chart).
++# - Setting RAJ_OFFLINE=1 removes the need for any outbound network at runtime.
++# - No database driver is required: the cache is an in-process rolling deque.
++# - No auth/crypto libraries are required: the service exposes read-only,
++#   unauthenticated market geometry and never accepts credentials or orders.
++
