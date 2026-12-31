@@ -455,7 +455,6 @@ def synthetic_candles(
         t += step_ms
     return out
 
-
 class FeedOrchestrator:
     def __init__(
         self,
@@ -568,7 +567,8 @@ class FeedOrchestrator:
         valid_rows = list(report.candles) if report.candles else synthetic_candles(canonical, tf, limit=bars)
         last_t = valid_rows[-1]["t"] if valid_rows else None
         stale, reason = evaluate_freshness(last_t, tf, state, stale_bar_multiple=self.stale_bar_multiple)
-                window = await self.cache.merge(
+
+        window = await self.cache.merge(
             canonical,
             tf,
             valid_rows,
@@ -612,5 +612,3 @@ class FeedOrchestrator:
         self._client = None
         if client is not None and hasattr(client, "aclose"):
             await client.aclose()
-
-                
