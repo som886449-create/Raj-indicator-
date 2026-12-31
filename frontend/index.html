@@ -1,0 +1,247 @@
+--- /dev/null
++++ b/frontend/index.html
+@@ -0,0 +1,244 @@
++<!DOCTYPE html>
++<html lang="en" data-theme="dark">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
++<meta name="theme-color" content="#0b0f14">
++<meta name="color-scheme" content="dark">
++<meta name="description" content="Raj Indicator - broker-first, zero-cost multi-market trading structure terminal. Diagnostic geometry only; no order placement.">
++<meta name="robots" content="noindex,nofollow">
++<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http://localhost:* http://127.0.0.1:* https: wss: ws:; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'">
++<title>Raj Indicator</title>
++<link rel="manifest" href="./manifest.json">
++<link rel="stylesheet" href="./style.css">
++</head>
++<body>
++
++<!-- ====================================================================== -->
++<!-- Secret-code gate. Client-side UX lock only: it is NOT authentication.   -->
++<!-- The real trust boundary is the backend whitelist; this gates rendering. -->
++<!-- ====================================================================== -->
++<section id="gate" class="gate" aria-labelledby="gateTitle">
++  <form id="gateForm" class="gate-card" autocomplete="off" novalidate>
++    <div class="gate-brand">RAJ INDICATOR</div>
++    <h1 id="gateTitle" class="gate-title">Terminal locked</h1>
++    <p class="gate-sub">Enter the local unlock code to open the terminal.</p>
++
++    <label class="field">
++      <span class="field-label">Unlock code</span>
++      <input id="gateInput" class="input" type="password" inputmode="latin"
++             autocomplete="off" spellcheck="false" maxlength="64"
++             aria-describedby="gateHelp gateError" required>
++    </label>
++
++    <p id="gateError" class="gate-error" role="alert" aria-live="assertive"></p>
++
++    <button id="gateSubmit" class="btn btn-primary btn-block" type="submit">Unlock</button>
++
++    <p id="gateHelp" class="gate-help">
++      Local device gate only. No account, no email, no password reset and no server-side session.
++      The code is verified on this device and nothing is transmitted.
++    </p>
++  </form>
++</section>
++
++<!-- ====================================================================== -->
++<!-- Application shell                                                       -->
++<!-- ====================================================================== -->
++<div id="app" class="app" hidden>
++
++  <header class="topbar" role="banner">
++    <div class="topbar-left">
++      <div class="brand" aria-label="Raj Indicator">
++        <span class="brand-mark" aria-hidden="true"></span>
++        <span class="brand-text">RAJ INDICATOR</span>
++      </div>
++
++      <label class="symbol-picker">
++        <span class="sr-only">Market</span>
++        <select id="symbolSelect" class="select" aria-label="Market"></select>
++      </label>
++
++      <nav id="timeframes" class="tf-group" aria-label="Timeframe"></nav>
++    </div>
++
++    <div class="topbar-right">
++      <span id="pillFeed" class="pill pill-muted" title="Data provenance"></span>
++      <span id="pillConn" class="pill pill-muted" title="Connection state"></span>
++      <span id="pillGate" class="pill pill-muted" title="Confirmation gate"></span>
++      <span id="pillCandle" class="pill pill-muted" title="Candle countdown"></span>
++
++      <button id="btnAlerts" class="icon-btn" type="button" aria-label="Alerts">
++        <span class="icon-text">ALERTS</span>
++        <span id="alertBadge" class="badge" hidden>0</span>
++      </button>
++
++      <button id="btnPanel" class="icon-btn" type="button" aria-label="Toggle panel" aria-expanded="false">
++        <span class="icon-text">PANEL</span>
++      </button>
++
++      <button id="btnLock" class="icon-btn" type="button" aria-label="Lock terminal">
++        <span class="icon-text">LOCK</span>
++      </button>
++    </div>
++  </header>
++
++  <div id="banners" class="banners" role="status" aria-live="polite"></div>
++
++  <main class="stage">
++    <section class="chart-wrap" aria-label="Price chart">
++      <div id="chart" class="chart"></div>
++      <canvas id="overlay" class="overlay" aria-hidden="true"></canvas>
++      <div id="watermark" class="watermark" aria-hidden="true">RAJ INDICATOR</div>
++      <div id="legend" class="legend" aria-live="off"></div>
++      <div id="chartMsg" class="chart-msg" hidden></div>
++      <button id="btnCapture" class="capture-btn" type="button" title="Capture chart to gallery">CAPTURE</button>
++    </section>
++
++    <aside id="drawer" class="drawer" aria-label="Control panel" aria-hidden="true">
++      <div class="drawer-head">
++        <div id="drawerTitle" class="drawer-title">Structures</div>
++        <button id="btnDrawerClose" class="icon-btn" type="button" aria-label="Close panel">
++          <span class="icon-text">CLOSE</span>
++        </button>
++      </div>
++
++      <nav class="tabs" role="tablist" aria-label="Panel sections">
++        <button class="tab is-active" role="tab" data-tab="structures" aria-selected="true">Structures</button>
++        <button class="tab" role="tab" data-tab="sessions" aria-selected="false">Sessions</button>
++        <button class="tab" role="tab" data-tab="news" aria-selected="false">News</button>
++        <button class="tab" role="tab" data-tab="gallery" aria-selected="false">Gallery</button>
++        <button class="tab" role="tab" data-tab="settings" aria-selected="false">Settings</button>
++      </nav>
++
++      <!-- Structures tab -->
++      <section class="tab-panel is-active" data-panel="structures" role="tabpanel">
++        <div class="panel-tools">
++          <input id="structSearch" class="input input-sm" type="search"
++                 placeholder="Filter by ID or name" aria-label="Filter structures">
++          <label class="switch-row">
++            <input id="chkOnlyActive" type="checkbox">
++            <span>Only drawn</span>
++          </label>
++          <button id="btnResetOverrides" class="btn btn-ghost btn-sm" type="button">Reset all</button>
++        </div>
++        <div id="structList" class="struct-list"></div>
++        <p class="panel-note">
++          Overrides are stored on this device and merged over the shipped config.
++          Items flagged read-only in the config cannot be overridden.
++        </p>
++      </section>
++
++      <!-- Sessions tab -->
++      <section class="tab-panel" data-panel="sessions" role="tabpanel" hidden>
++        <div id="sessionList" class="session-list"></div>
++        <div id="clockRow" class="clock-row"></div>
++        <p class="panel-note">
++          Session windows are computed from exchange time zones, so daylight-saving shifts are applied automatically.
++          Feed filtering still uses the fixed UTC windows declared in the config.
++        </p>
++      </section>
++
++      <!-- News tab -->
++      <section class="tab-panel" data-panel="news" role="tabpanel" hidden>
++        <div class="panel-tools">
++          <select id="newsImpact" class="select select-sm" aria-label="Impact filter">
++            <option value="all">All impact</option>
++            <option value="high">High only</option>
++            <option value="medium">Medium and above</option>
++            <option value="low">Low and above</option>
++          </select>
++          <select id="newsCurrency" class="select select-sm" aria-label="Currency filter">
++            <option value="all">All currencies</option>
++          </select>
++          <button id="btnNewsRefresh" class="btn btn-ghost btn-sm" type="button">Refresh</button>
++        </div>
++        <div id="newsSource" class="news-source"></div>
++        <div id="newsList" class="news-list"></div>
++        <p class="panel-note">
++          No keyless institutional calendar is bundled. When no news source is configured or reachable,
++          the list shows clearly-labelled sample events so countdown and blackout logic stays testable.
++        </p>
++      </section>
++
++      <!-- Gallery tab -->
++      <section class="tab-panel" data-panel="gallery" role="tabpanel" hidden>
++        <div class="panel-tools">
++          <label class="btn btn-ghost btn-sm file-btn">
++            <span>Add image</span>
++            <input id="galleryInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
++          </label>
++          <button id="btnGalleryClear" class="btn btn-ghost btn-sm" type="button">Clear</button>
++        </div>
++        <div id="galleryGrid" class="gallery-grid"></div>
++        <p class="panel-note">
++          Images are stored in this browser (IndexedDB), never uploaded. Accepted: PNG, JPEG, WebP up to 4 MB.
++        </p>
++      </section>
++
++      <!-- Settings tab -->
++      <section class="tab-panel" data-panel="settings" role="tabpanel" hidden>
++        <form id="settingsForm" class="settings-form" autocomplete="off" novalidate>
++          <label class="field">
++            <span class="field-label">Backend base URL</span>
++            <input id="setBackend" class="input" type="url" placeholder="https://your-backend.onrender.com"
++                   spellcheck="false" aria-describedby="setBackendHelp">
++            <span id="setBackendHelp" class="field-hint">Leave blank to use this page's origin.</span>
++          </label>
++
++          <label class="field">
++            <span class="field-label">Render profile</span>
++            <select id="setProfile" class="select">
++              <option value="auto">Auto (by viewport)</option>
++              <option value="web">Web</option>
++              <option value="mobile">Mobile</option>
++            </select>
++          </label>
++
++          <label class="field">
++            <span class="field-label">News feed URL (optional, no key)</span>
++            <input id="setNewsUrl" class="input" type="url" placeholder="https://example.com/calendar.json"
++                   spellcheck="false">
++            <span class="field-hint">Expected JSON array of {time, currency, impact, title}.</span>
++          </label>
++
++          <label class="switch-row">
++            <input id="setSound" type="checkbox">
++            <span>Alert sound</span>
++          </label>
++
++          <label class="switch-row">
++            <input id="setShadow" type="checkbox">
++            <span>Shadow boxes</span>
++          </label>
++
++          <label class="field">
++            <span class="field-label">Alert minimum priority</span>
++            <select id="setAlertPriority" class="select">
++              <option value="1">1 - critical only</option>
++              <option value="2">2 - high and above</option>
++              <option value="3">3 - medium and above</option>
++              <option value="4">4 - low and above</option>
++              <option value="5">5 - everything</option>
++            </select>
++          </label>
++
++          <button class="btn btn-primary btn-block" type="submit">Save settings</button>
++        </form>
++
++        <div id="aboutBox" class="about-box"></div>
++      </section>
++    </aside>
++  </main>
++
++  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
++</div>
++
++<!-- TradingView Lightweight Charts (pinned). A fallback loader in app.js
++     tries a second CDN if this one is unreachable. -->
++<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"
++        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
++<script src="./app.js" defer></script>
++</body>
++</html>
++
