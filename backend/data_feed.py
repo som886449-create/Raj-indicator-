@@ -569,48 +569,4 @@ class FeedOrchestrator:
         last_t = valid_rows[-1]["t"] if valid_rows else None
         stale, reason = evaluate_freshness(last_t, tf, state, stale_bar_multiple=self.stale_bar_multiple)
 
-             window = await self.cache.merge(
-            canonical,
-            tf,
-            valid_rows,
-            {
-                "source": source,
-                "fetched_at_ms": now_ms,
-                "degraded": degraded or stale,
-                "synthetic": synthetic,
-                "stale": stale,
-                "stale_reason": reason,
-                "market_open": bool(state.get("open", True)),
-                "session": state.get("session"),
-                "dropped_rows": report.dropped,
-                "fallback_chain": tuple(chain),
-            },
-        )
-        if len(window.candles) > bars:
-            return CandleWindow(
-                symbol=window.symbol,
-                timeframe=window.timeframe,
-                candles=window.candles[-bars:],
-                source=window.source,
-                fetched_at_ms=window.fetched_at_ms,
-                degraded=window.degraded,
-                synthetic=window.synthetic,
-                stale=window.stale,
-                stale_reason=window.stale_reason,
-                market_open=window.market_open,
-                session=window.session,
-                dropped_rows=window.dropped_rows,
-                fallback_chain=window.fallback_chain,
-            )
-        return window
-
-    async def get_htf(self, symbol: str, timeframe: str, limit: int = 200) -> CandleWindow:
-        htf = HTF_MAP.get(resolve_timeframe(timeframe), "4H")
-        return await self.get(symbol, htf, limit=limit)
-
-    async def aclose(self) -> None:
-        client = self._client
-        self._client = None
-        if client is not None and hasattr(client, "aclose"):
-            await client.aclose()
-
+        
