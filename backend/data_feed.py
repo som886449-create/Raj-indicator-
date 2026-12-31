@@ -455,6 +455,13 @@ class FeedOrchestrator:
         self.cache = cache or CandleCache(max_candles=self.max_candles)
         self._client = None
 
+    def status(self) -> dict[str, Any]:
+        return {
+            "offline": self.offline,
+            "providers": ["binance", "cache", "synthetic"],
+            "cache": self.cache.stats(),
+        }
+
     async def _fetch_binance_klines(self, canonical: str, tf: str, limit: int) -> list[dict[str, Any]] | None:
         if self.offline or canonical != "BTC/USDT":
             return None
@@ -548,10 +555,4 @@ class FeedOrchestrator:
                 "stale": stale,
                 "stale_reason": reason,
                 "market_open": bool(state.get("open", True)),
-                "session": state.get("session"),
-                "dropped_rows": report.dropped,
-                "fallback_chain": tuple(chain),
-            },
-        )
-        if len(window.candles) > bars:
-            retur
+                "ses
