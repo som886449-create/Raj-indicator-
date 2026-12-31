@@ -39,6 +39,7 @@ HTF_MAP: dict[str, str] = {
 
 SYMBOL_RE = re.compile(r"^[A-Z0-9]{3,12}$")
 _FINITE = math.isfinite
+_SEPARATORS = re.compile(r"[\s/\\|:_-]+")
 
 SYNTHETIC_SEED_PRICE: dict[str, float] = {
     "XAU/USD": 2350.00,
@@ -46,6 +47,30 @@ SYNTHETIC_SEED_PRICE: dict[str, float] = {
     "BTC/USDT": 64000.00,
 }
 SYNTHETIC_DEFAULT_PRICE = 100.0
+
+
+def _fold(raw: str) -> str:
+    return _SEPARATORS.sub("", str(raw).strip().upper())
+
+
+def _num(value: Any) -> float | None:
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    return out if _FINITE(out) else None
+
+
+def _utc_now(now_s: float | None = None) -> datetime:
+    return datetime.fromtimestamp(time.time() if now_s is None else now_s, tz=timezone.utc)
+
+
+def _minutes(hhmm: str) -> int:
+    try:
+        h, m = hhmm.split(":")
+        return int(h) * 60 + int(m)
+    except Exception:
+        return 0
 
 
 class FeedError(RuntimeError):
@@ -76,13 +101,6 @@ class TimeframeNotAllowed(FeedError):
 class ProviderUnavailable(FeedError):
     def __init__(self, provider: str, reason: str) -> None:
         super().__init__("provider.unavailable", "Market data provider unavailable.", f"{provider}:{reason}")
-
-
-_SEPARATORS = re.compile(r"[\s/\\|:_-]+")
-
-
-def _fold(raw: str) -> str:
-    return _SEPARATORS.sub("", str(raw).strip().upper())
 
 
 class SymbolTable:
@@ -130,8 +148,17 @@ def resolve_timeframe(raw: str) -> str:
         if label.lower() == low:
             return label
     aliases = {
-        "1d": "1D", "d1": "1D", "4h": "4H", "h4": "4H", "1h": "1H", "h1": "1H",
-        "15min": "15m", "15": "15m", "5": "5m", "1": "1m", "30": "30m",
+        "1d": "1D",
+        "d1": "1D",
+        "4h": "4H",
+        "h4": "4H",
+        "1h": "1H",
+        "h1": "1H",
+        "15min": "15m",
+        "15": "15m",
+        "5": "5m",
+        "1": "1m",
+        "30": "30m",
     }
     if low in aliases:
         return aliases[low]
@@ -147,14 +174,6 @@ class ValidationReport:
     @property
     def ok(self) -> bool:
         return self.dropped == 0
-
-
-def _num(value: Any) -> float | None:
-    try:
-        out = float(value)
-    except (TypeError, ValueError):
-        return None
-    return out if _FINITE(out) else None
 
 
 def validate_candles(
@@ -206,24 +225,21 @@ def validate_candles(
             dropped += 1
             reasons.append("dead_bar")
             continue
-        accepted.append({"t": ti, "o": float(o), "h": float(h), "l": float(l), "c": float(c), "v": float(max(v, 0.0))})
+        accepted.append(
+            {
+                "t": ti,
+                "o": float(o),
+                "h": float(h),
+                "l": float(l),
+                "c": float(c),
+                "v": float(max(v, 0.0)),
+            }
+        )
         last_t = ti
 
     if len(accepted) > max_bars:
         accepted = accepted[-max_bars:]
     return ValidationReport(tuple(accepted), dropped, tuple(sorted(set(reasons))))
-
-
-def _utc_now(now_s: float | None = None) -> datetime:
-    return datetime.fromtimestamp(time.time() if now_s is None else now_s, tz=timezone.utc)
-
-
-def _minutes(hhmm: str) -> int:
-    try:
-        h, m = hhmm.split(":")
-        return int(h) * 60 + int(m)
-    except Exception:
-        return 0
 
 
 def market_state(symbol: str, market_cfg: Mapping[str, Any], now_s: float | None = None) -> dict[str, Any]:
@@ -337,7 +353,13 @@ class CandleCache:
         self._entries[key] = buf
         return buf
 
-    async def merge(self, symbol: str, timeframe: str, candles: Sequence[Mapping[str, Any]], meta: Mapping[str, Any]) -> CandleWindow:
+    async def merge(
+        self,
+        symbol: str,
+        timeframe: str,
+        candles: Sequence[Mapping[str, Any]],
+        meta: Mapping[str, Any],
+    ) -> CandleWindow:
         key = self._key(symbol, timeframe)
         async with self._lock:
             buf = self._touch(key)
@@ -518,12 +540,16 @@ class FeedOrchestrator:
             cached = await self.cache.peek(canonical, tf)
             if cached and cached.candles:
                 chain.append("cache")
-                stale, reason = evaluate_freshness(cached.candles[-1]["t"], tf, state, stale_bar_multiple=self.stale_bar_multiple)
-                out_candles = cached.candles[-bars:]
+                stale, reason = evaluate_freshness(
+                    cached.candles[-1]["t"],
+                    tf,
+                    state,
+                    stale_bar_multiple=self.stale_bar_multiple,
+                )
                 return CandleWindow(
                     symbol=canonical,
                     timeframe=tf,
-                    candles=out_candles,
+                    candles=cached.candles[-bars:],
                     source=cached.source,
                     fetched_at_ms=cached.fetched_at_ms,
                     degraded=True,
@@ -548,11 +574,4 @@ class FeedOrchestrator:
             tf,
             valid_rows,
             {
-                "source": source,
-                "fetched_at_ms": now_ms,
-                "degraded": degraded or stale,
-                "synthetic": synthetic,
-                "stale": stale,
-                "stale_reason": reason,
-                "market_open": bool(state.get("open", True)),
-                "ses
+         
