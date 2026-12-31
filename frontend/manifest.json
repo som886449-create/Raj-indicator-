@@ -1,0 +1,157 @@
+--- /dev/null
++++ b/frontend/manifest.json
+@@ -0,0 +1,154 @@
++{
++  "id": "./",
++  "name": "Raj Indicator - Market Structure Terminal",
++  "short_name": "Raj Indicator",
++  "description": "Broker-first, zero-cost multi-market trading structure terminal. 30 chart structures on XAU/USD, EUR/USD, ETH/USDT and BTC/USDT, live session and news countdowns, per-structure colour and shape overrides. Unlocked by a local secret code only: no accounts, no backend login, advisory geometry only.",
++  "lang": "en",
++  "dir": "ltr",
++  "start_url": "./index.html",
++  "scope": "./",
++  "display": "standalone",
++  "display_override": [
++    "standalone",
++    "minimal-ui",
++    "browser"
++  ],
++  "orientation": "any",
++  "background_color": "#0b0f14",
++  "theme_color": "#0b0f14",
++  "categories": [
++    "finance",
++    "business",
++    "productivity"
++  ],
++  "prefer_related_applications": false,
++  "launch_handler": {
++    "client_mode": [
++      "focus-existing",
++      "auto"
++    ]
++  },
++  "icons": [
++    {
++      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzBiMGYxNCIvPjxnIHN0cm9rZT0iIzE2MjAyYiIgc3Ryb2tlLXdpZHRoPSI0Ij48cGF0aCBkPSJNNDAgMTY4aDQzMk00MCAyNTZoNDMyTTQwIDM0NGg0MzIiLz48L2c+PHBhdGggZD0iTTg4IDEwOGgzMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwQjBGRiIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWRhc2hhcnJheT0iMjIgMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTE0MCAyNTh2MjEwIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMEU2NzYiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIxMTAiIHk9IjMwMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjEyNiIgcng9IjEwIiBmaWxsPSIjMDBFNjc2Ii8+PHBhdGggZD0iTTI1NiAxNzZ2MjAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRjUyNTIiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIyMjYiIHk9IjIxNiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjExNiIgcng9IjEwIiBmaWxsPSIjRkY1MjUyIi8+PHBhdGggZD0iTTM3MiAyMDZ2MjMyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNkE2OUEiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIzNDIiIHk9IjI0NiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjE1MiIgcng9IjEwIiBmaWxsPSIjMjZBNjlBIi8+PC9nPjwvc3ZnPg==",
++      "sizes": "192x192",
++      "type": "image/svg+xml",
++      "purpose": "any"
++    },
++    {
++      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzBiMGYxNCIvPjxnIHN0cm9rZT0iIzE2MjAyYiIgc3Ryb2tlLXdpZHRoPSI0Ij48cGF0aCBkPSJNNDAgMTY4aDQzMk00MCAyNTZoNDMyTTQwIDM0NGg0MzIiLz48L2c+PHBhdGggZD0iTTg4IDEwOGgzMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwQjBGRiIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWRhc2hhcnJheT0iMjIgMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTE0MCAyNTh2MjEwIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMEU2NzYiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIxMTAiIHk9IjMwMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjEyNiIgcng9IjEwIiBmaWxsPSIjMDBFNjc2Ii8+PHBhdGggZD0iTTI1NiAxNzZ2MjAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRjUyNTIiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIyMjYiIHk9IjIxNiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjExNiIgcng9IjEwIiBmaWxsPSIjRkY1MjUyIi8+PHBhdGggZD0iTTM3MiAyMDZ2MjMyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNkE2OUEiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIzNDIiIHk9IjI0NiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjE1MiIgcng9IjEwIiBmaWxsPSIjMjZBNjlBIi8+PC9nPjwvc3ZnPg==",
++      "sizes": "512x512",
++      "type": "image/svg+xml",
++      "purpose": "any"
++    },
++    {
++      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiMwYjBmMTQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNTYgMjU2KSBzY2FsZSgwLjcyKSB0cmFuc2xhdGUoLTI1NiAtMjU2KSI+PGcgc3Ryb2tlPSIjMTYyMDJiIiBzdHJva2Utd2lkdGg9IjQiPjxwYXRoIGQ9Ik00MCAxNjhoNDMyTTQwIDI1Nmg0MzJNNDAgMzQ0aDQzMiIvPjwvZz48cGF0aCBkPSJNODggMTA4aDMzNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDBCMEZGIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtZGFzaGFycmF5PSIyMiAxNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGcgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNMTQwIDI1OHYyMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwRTY3NiIgc3Ryb2tlLXdpZHRoPSIxMiIvPjxyZWN0IHg9IjExMCIgeT0iMzAwIiB3aWR0aD0iNjAiIGhlaWdodD0iMTI2IiByeD0iMTAiIGZpbGw9IiMwMEU2NzYiLz48cGF0aCBkPSJNMjU2IDE3NnYyMDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGNTI1MiIgc3Ryb2tlLXdpZHRoPSIxMiIvPjxyZWN0IHg9IjIyNiIgeT0iMjE2IiB3aWR0aD0iNjAiIGhlaWdodD0iMTE2IiByeD0iMTAiIGZpbGw9IiNGRjUyNTIiLz48cGF0aCBkPSJNMzcyIDIwNnYyMzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzI2QTY5QSIgc3Ryb2tlLXdpZHRoPSIxMiIvPjxyZWN0IHg9IjM0MiIgeT0iMjQ2IiB3aWR0aD0iNjAiIGhlaWdodD0iMTUyIiByeD0iMTAiIGZpbGw9IiMyNkE2OUEiLz48L2c+PC9nPjwvc3ZnPg==",
++      "sizes": "192x192",
++      "type": "image/svg+xml",
++      "purpose": "maskable"
++    },
++    {
++      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiMwYjBmMTQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNTYgMjU2KSBzY2FsZSgwLjcyKSB0cmFuc2xhdGUoLTI1NiAtMjU2KSI+PGcgc3Ryb2tlPSIjMTYyMDJiIiBzdHJva2Utd2lkdGg9IjQiPjxwYXRoIGQ9Ik00MCAxNjhoNDMyTTQwIDI1Nmg0MzJNNDAgMzQ0aDQzMiIvPjwvZz48cGF0aCBkPSJNODggMTA4aDMzNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDBCMEZGIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtZGFzaGFycmF5PSIyMiAxNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGcgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNMTQwIDI1OHYyMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwRTY3NiIgc3Ryb2tlLXdpZHRoPSIxMiIvPjxyZWN0IHg9IjExMCIgeT0iMzAwIiB3aWR0aD0iNjAiIGhlaWdodD0iMTI2IiByeD0iMTAiIGZpbGw9IiMwMEU2NzYiLz48cGF0aCBkPSJNMjU2IDE3NnYyMDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGNTI1MiIgc3Ryb2tlLXdpZHRoPSIxMiIvPjxyZWN0IHg9IjIyNiIgeT0iMjE2IiB3aWR0aD0iNjAiIGhlaWdodD0iMTE2IiByeD0iMTAiIGZpbGw9IiNGRjUyNTIiLz48cGF0aCBkPSJNMzcyIDIwNnYyMzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzI2QTY5QSIgc3Ryb2tlLXdpZHRoPSIxMiIvPjxyZWN0IHg9IjM0MiIgeT0iMjQ2IiB3aWR0aD0iNjAiIGhlaWdodD0iMTUyIiByeD0iMTAiIGZpbGw9IiMyNkE2OUEiLz48L2c+PC9nPjwvc3ZnPg==",
++      "sizes": "512x512",
++      "type": "image/svg+xml",
++      "purpose": "maskable"
++    }
++  ],
++  "shortcuts": [
++    {
++      "name": "XAU/USD - Gold",
++      "short_name": "Gold",
++      "description": "Open gold on 15m with all 30 structures enabled.",
++      "url": "./index.html?symbol=XAU%2FUSD&tf=15m",
++      "icons": [
++        {
++          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzBiMGYxNCIvPjxnIHN0cm9rZT0iIzE2MjAyYiIgc3Ryb2tlLXdpZHRoPSI0Ij48cGF0aCBkPSJNNDAgMTY4aDQzMk00MCAyNTZoNDMyTTQwIDM0NGg0MzIiLz48L2c+PHBhdGggZD0iTTg4IDEwOGgzMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwQjBGRiIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWRhc2hhcnJheT0iMjIgMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTE0MCAyNTh2MjEwIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMEU2NzYiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIxMTAiIHk9IjMwMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjEyNiIgcng9IjEwIiBmaWxsPSIjMDBFNjc2Ii8+PHBhdGggZD0iTTI1NiAxNzZ2MjAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRjUyNTIiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIyMjYiIHk9IjIxNiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjExNiIgcng9IjEwIiBmaWxsPSIjRkY1MjUyIi8+PHBhdGggZD0iTTM3MiAyMDZ2MjMyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNkE2OUEiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIzNDIiIHk9IjI0NiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjE1MiIgcng9IjEwIiBmaWxsPSIjMjZBNjlBIi8+PC9nPjwvc3ZnPg==",
++          "sizes": "192x192",
++          "type": "image/svg+xml"
++        }
++      ]
++    },
++    {
++      "name": "EUR/USD - Euro",
++      "short_name": "Euro",
++      "description": "Open EUR/USD on 15m with all 30 structures enabled.",
++      "url": "./index.html?symbol=EUR%2FUSD&tf=15m",
++      "icons": [
++        {
++          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzBiMGYxNCIvPjxnIHN0cm9rZT0iIzE2MjAyYiIgc3Ryb2tlLXdpZHRoPSI0Ij48cGF0aCBkPSJNNDAgMTY4aDQzMk00MCAyNTZoNDMyTTQwIDM0NGg0MzIiLz48L2c+PHBhdGggZD0iTTg4IDEwOGgzMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwQjBGRiIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWRhc2hhcnJheT0iMjIgMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTE0MCAyNTh2MjEwIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMEU2NzYiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIxMTAiIHk9IjMwMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjEyNiIgcng9IjEwIiBmaWxsPSIjMDBFNjc2Ii8+PHBhdGggZD0iTTI1NiAxNzZ2MjAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRjUyNTIiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIyMjYiIHk9IjIxNiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjExNiIgcng9IjEwIiBmaWxsPSIjRkY1MjUyIi8+PHBhdGggZD0iTTM3MiAyMDZ2MjMyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNkE2OUEiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIzNDIiIHk9IjI0NiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjE1MiIgcng9IjEwIiBmaWxsPSIjMjZBNjlBIi8+PC9nPjwvc3ZnPg==",
++          "sizes": "192x192",
++          "type": "image/svg+xml"
++        }
++      ]
++    },
++    {
++      "name": "ETH/USDT - Ethereum",
++      "short_name": "Ethereum",
++      "description": "Open ETH/USDT on 15m with all 30 structures enabled.",
++      "url": "./index.html?symbol=ETH%2FUSDT&tf=15m",
++      "icons": [
++        {
++          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzBiMGYxNCIvPjxnIHN0cm9rZT0iIzE2MjAyYiIgc3Ryb2tlLXdpZHRoPSI0Ij48cGF0aCBkPSJNNDAgMTY4aDQzMk00MCAyNTZoNDMyTTQwIDM0NGg0MzIiLz48L2c+PHBhdGggZD0iTTg4IDEwOGgzMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwQjBGRiIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWRhc2hhcnJheT0iMjIgMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTE0MCAyNTh2MjEwIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMEU2NzYiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIxMTAiIHk9IjMwMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjEyNiIgcng9IjEwIiBmaWxsPSIjMDBFNjc2Ii8+PHBhdGggZD0iTTI1NiAxNzZ2MjAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRjUyNTIiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIyMjYiIHk9IjIxNiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjExNiIgcng9IjEwIiBmaWxsPSIjRkY1MjUyIi8+PHBhdGggZD0iTTM3MiAyMDZ2MjMyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNkE2OUEiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIzNDIiIHk9IjI0NiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjE1MiIgcng9IjEwIiBmaWxsPSIjMjZBNjlBIi8+PC9nPjwvc3ZnPg==",
++          "sizes": "192x192",
++          "type": "image/svg+xml"
++        }
++      ]
++    },
++    {
++      "name": "BTC/USDT - Bitcoin",
++      "short_name": "Bitcoin",
++      "description": "Open BTC/USDT on 15m with all 30 structures enabled.",
++      "url": "./index.html?symbol=BTC%2FUSDT&tf=15m",
++      "icons": [
++        {
++          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzBiMGYxNCIvPjxnIHN0cm9rZT0iIzE2MjAyYiIgc3Ryb2tlLXdpZHRoPSI0Ij48cGF0aCBkPSJNNDAgMTY4aDQzMk00MCAyNTZoNDMyTTQwIDM0NGg0MzIiLz48L2c+PHBhdGggZD0iTTg4IDEwOGgzMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwQjBGRiIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWRhc2hhcnJheT0iMjIgMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxnIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTE0MCAyNTh2MjEwIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMEU2NzYiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIxMTAiIHk9IjMwMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjEyNiIgcng9IjEwIiBmaWxsPSIjMDBFNjc2Ii8+PHBhdGggZD0iTTI1NiAxNzZ2MjAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRjUyNTIiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIyMjYiIHk9IjIxNiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjExNiIgcng9IjEwIiBmaWxsPSIjRkY1MjUyIi8+PHBhdGggZD0iTTM3MiAyMDZ2MjMyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNkE2OUEiIHN0cm9rZS13aWR0aD0iMTIiLz48cmVjdCB4PSIzNDIiIHk9IjI0NiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjE1MiIgcng9IjEwIiBmaWxsPSIjMjZBNjlBIi8+PC9nPjwvc3ZnPg==",
++          "sizes": "192x192",
++          "type": "image/svg+xml"
++        }
++      ]
++    }
++  ],
++  "x_raj_indicator": {
++    "contract": "raj-indicator.manifest/1.0.0",
++    "access": {
++      "method": "client_side_secret_code",
++      "accounts": false,
++      "backend_auth": false,
++      "database": false
++    },
++    "policy": {
++      "advisory_only": true,
++      "order_placement": false,
++      "prop_firm": false,
++      "funded_account": false,
++      "drawdown_challenge": false
++    },
++    "markets": [
++      "XAU/USD",
++      "EUR/USD",
++      "ETH/USDT",
++      "BTC/USDT"
++    ],
++    "timeframes": [
++      "1m",
++      "5m",
++      "15m",
++      "30m",
++      "1H",
++      "4H",
++      "1D"
++    ],
++    "structures": 30,
++    "deep_link_query": {
++      "symbol": "Config symbol id with the slash percent-encoded, for example XAU%2FUSD. Aliases such as GOLD or ETH/USD resolve through the backend symbol table.",
++      "tf": "One of 1m, 5m, 15m, 30m, 1H, 4H, 1D. Default 15m.",
++      "panel": "structures, sessions, news, gallery or settings.",
++      "profile": "web or mobile. Mobile applies the reduced shadow-box caps."
++    },
++    "notes": {
++      "structure_21": "Estimated liquidity cluster derived from price action. Never a broker order book or depth-of-market feed.",
++      "icons": "Icons are embedded as SVG data URIs so the PWA needs no extra asset files. Purpose any and maskable are separate artwork: the maskable variant is scaled to 0.72 so all artwork stays inside the 80 percent safe circle."
++    }
++  }
++}
++
