@@ -286,7 +286,10 @@ def _parse_bool(raw: str | None) -> bool:
 async def health(request: Request) -> JSONResponse:
     """Liveness probe. Always 200 so Render keeps the service routable."""
     state = _state(request)
-    feed_status = state.feed.status() if state.feed else {"offline": state.settings.offline, "providers": [], "cache": {}}
+    try:
+        feed_status = state.feed.status() if state.feed else {"offline": state.settings.offline, "providers": [], "cache": {}}
+    except Exception:
+        feed_status = {"offline": state.settings.offline, "providers": [], "cache": {}}
     body = {
         "status": "ok" if state.config_error is None else "degraded",
         "service": SERVICE_NAME,
@@ -303,6 +306,8 @@ async def health(request: Request) -> JSONResponse:
         "advisory_only": True,
     }
     return JSONResponse(status_code=200, content=body)
+
+
 
 
 @app.get("/api/ready")
