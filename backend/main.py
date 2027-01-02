@@ -33,6 +33,8 @@ from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Mapping
 
 from fastapi import FastAPI, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse
+
 from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 @app.get("/", response_class=HTMLResponse)
