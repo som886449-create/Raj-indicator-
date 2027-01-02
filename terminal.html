@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+	<title>RAJ INDICATOR</title>
+<style>
+    :root{--bg:#0b0e14;--card:#131822;--line:#222b3a;--bull:#00c896;--bear:#ff4d5e;--warn:#f5a623;--text:#e6edf7;--muted:#8b98ad}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+    body{background:var(--bg);color:var(--text);padding:10px 10px 72px}
+    .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+    select,button,input{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px}
+    button.primary{background:var(--bull);color:#0b0e14;font-weight:700;border:none}
+    button.danger{background:var(--bear);color:#fff;border:none}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+    .badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;margin-right:4px}
+    .b-ok{background:rgba(0,200,150,.15);color:var(--bull)}
+    .b-warn{background:rgba(245,166,35,.16);color:var(--warn)}
+    .b-bad{background:rgba(255,77,94,.16);color:var(--bear)}
+    canvas{width:100%;height:260px;background:#080b10;border:1px solid var(--line);border-radius:8px;display:block}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px;font-size:11px}
+    .kv{background:#0d121b;border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+    .kv span{display:block;color:var(--muted);font-size:10px}
+    .layers{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+    .chip{font-size:10px;padding:4px 7px;border-radius:6px;border:1px solid var(--line);background:#0d121b;color:var(--muted)}
+    .chip.on{border-color:var(--bull);color:var(--bull)}
+    .tab{display:none}.tab.active{display:block}
+    .item{border-bottom:1px solid var(--line);padding:7px 0;font-size:11px}
+    .foot{text-align:center;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:10px}
+    table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
+    th,td{border:1px solid var(--line);padding:5px;text-align:left}
+    .nav{position:fixed;left:0;right:0;bottom:0;background:#0d121b;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px;gap:4px;z-index:20}
+    .nav button{padding:7px 4px;font-size:10px;border-radius:7px}
+    .nav button.active{border-color:var(--bull);color:var(--bull);font-weight:700}
+</style>
+  </head>
+  <body>
+	<section id="tab-terminal" class="tab active">
+	  <div class="row">
+		<select id="symSelect">
+		  <option>BTC/USDT</option><option>ETH/USD</option><option>SOL/USD</option>
+		  <option>XAU/USD</option><option>XAG/USD</option><option>USOIL</option>
+		  <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>USD/CHF</option>
+		</select>
+		<select id="tfSelect">
+		  <option>1m</option><option>5m</option><option selected>15m</option><option>30m</option>
+		  <option>1H</option><option>4H</option><option>1D</option>
+		</select>
+		<button class="primary" onclick="reloadNow()">Sync</button>
+	  </div>
+	  <div class="card">
+		<div id="feedBadges"></div>
+		<div style="margin-top:6px;font-size:13px;font-weight:700" id="verdictTitle">CONFIRMATION: WAIT</div>
+		<div style="font-size:11px;color:var(--muted);margin-top:2px" id="verdictReason">Syncing with Render backend...</div>
+		<div class="grid">
+		  <div class="kv"><span>Bias / HTF</span><strong id="biasVal">-</strong></div>
+		  <div class="kv"><span>Zones / Events</span><strong id="countsVal">0 / 0</strong></div>
+		</div>
+	  </div>
+	  <div class="card">
+		<canvas id="chart" width="760" height="280"></canvas>
+		<div class="layers" id="layerChips"></div>
+	  </div>
+	</section>
+	<section id="tab-structures" class="tab">
+	  <div class="card">
+		<strong>30-Structure Engine & Snapshot</strong>
+		<div id="snapMeta" style="font-size:11px;color:var(--muted);margin-top:4px">No snapshot yet</div>
+		<div id="zonesList"></div>
+	  </div>
+	</section>
+	<section id="tab-journal" class="tab">
+	  <div class="card">
+		<strong>Manual Trade Journal (Offline)</strong>
+		<div class="row" style="margin-top:6px">
+		  <input id="jMarket" placeholder="Market (XAU/USD)" style="width:48%" />
+		  <select id="jSide"><option>BUY</option><option>SELL</option></select>
+		  <input id="jLot" placeholder="Lot" style="width:22%" />
+		</div>
+		<div class="row">
+		  <input id="jPnl" placeholder="P&L ($)" style="width:35%" />
+		  <input id="jCap" placeholder="Capital ($)" style="width:35%" />
+		  <button class="primary" onclick="addTrade()">Add</button>
+		</div>
+		<div class="row">
+		  <button onclick="exportCsv()">CSV</button>
+		  <button onclick="exportJson()">Backup JSON</button>
+		  <button onclick="importJson()">Restore</button>
+		</div>
+		<table><thead><tr><th>Pair</th><th>Side</th><th>Lot</th><th>P&L</th><th>Cap</th></tr></thead><tbody id="jBody"></tbody></table>
+	  </div>
+	</section>
+	<section id="tab-checklist" class="tab">
+	  <div class="card">
+		<strong>SMC Pre-Trade Checklist (Manual)</strong>
+		<div id="checkList" style="margin-top:6px"></div>
+	  </div>
+	</section>
+	<section id="tab-settings" class="tab">
+	  <div class="card">
+		<strong>Backend & Access</strong>
+		<div class="row" style="margin-top:6px">
+		  <input id="baseUrlInput" style="width:100%" value="https://raj-indicator-2.onrender.com" />
+		</div>
+		<div class="row">
+		  <input id="newCodeInput" placeholder="New secret code" style="width:55%" />
+		  <button onclick="updateCode()">Set Code</button>
+		  <button class="danger" onclick="lockApp()">Lock</button>
+		</div>
+	  </div>
+	</section>
+	<div class="foot">RAJ ON TOP</div>
+	<nav class="nav">
+	  <button id="nav-terminal" class="active" onclick="setTab('terminal')">Terminal</button>
+	  <button id="nav-structures" onclick="setTab('structures')">Structures</button>
+	  <button id="nav-journal" onclick="setTab('journal')">Journal</button>
+	  <button id="nav-checklist" onclick="setTab('checklist')">Checklist</button>
+	  <button id="nav-settings" onclick="setTab('settings')">Settings</button>
+	</nav>
+<script>
+const LAYERS = [
+  "BOS","CHoCH","MSS","Ext Swings","Int Swings","Order Blocks","Mitigation","Breaker","FVG","IFVG",
+  "Liq Sweeps","EQH/EQL","BSL/SSL","Liq Clusters","Prem/Disc","OTE","HTF Align","Trendline","Range","Sessions",
+  "Killzones","PDH/PDL","Open Levels","Footprint","Fib Div","Retracement","ATR Regime","Session Filter","Volume Spike","Gate"
+];
+const CHECKS = [
+  "HTF bias aligned with LTF structure",
+  "Unmitigated OB / FVG / Sweep present",
+  "Not synthetic/stale feed (or accepted risk)",
+  "Spread & session killzone verified",
+  "Stop-loss & risk % locked before entry"
+];
+const state = {
+  baseUrl: window.RAJ_BASE_URL || window.location.origin || "https://raj-indicator-2.onrender.com",
+  symbol: "BTC/USDT",
+  timeframe: "15m",
+  candles: [],
+  structures: null,
+  journal: [],
+  enabled: new Set(LAYERS),
+  bootstrapped: false,
+  syncing: false
+};
+function initChips(){
+  const box = document.getElementById("layerChips");
+  box.innerHTML = "";
+  LAYERS.forEach(l => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "chip " + (state.enabled.has(l) ? "on" : "");
+    el.textContent = l;
+    el.onclick = () => {
+      if (state.enabled.has(l)) state.enabled.delete(l); else state.enabled.add(l);
+      el.classList.toggle("on");
+      drawChart();
+    };
+    box.appendChild(el);
+  });
+}
+function initChecks(){
+  const box = document.getElementById("checkList");
+  box.innerHTML = CHECKS.map((c,i) => `<label class="item" style="display:block"><input type="checkbox" id="chk${i}"> ${c}</label>`).join("");
+}
+function setTab(tab){
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  const el = document.getElementById("tab-" + tab);
+  const nav = document.getElementById("nav-" + tab);
+  if (el) el.classList.add("active");
+  if (nav) nav.classList.add("active");
+}
+function normalizeCandles(raw){
+  const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.candles) ? raw.candles : []);
+  return list.map(r => {
+    if (Array.isArray(r)) return { t:r[0], o:Number(r[1]), h:Number(r[2]), l:Number(r[3]), c:Number(r[4]), v:Number(r[5]||0) };
+    return {
+      t: r.t || r.time || r.timestamp || 0,
+      o: Number(r.o ?? r.open ?? 0),
+      h: Number(r.h ?? r.high ?? 0),
+      l: Number(r.l ?? r.low ?? 0),
+      c: Number(r.c ?? r.close ?? 0),
+      v: Number(r.v ?? r.volume ?? 0)
+    };
+  }).filter(x => Number.isFinite(x.o) && Number.isFinite(x.h) && Number.isFinite(x.l) && Number.isFinite(x.c));
+}
+function deriveStructuresFromCandles(candles, sym, tf){
+  const swings = [], zones = [], events = [];
+  let lastHigh = null, lastLow = null;
+  for (let i = 2; i < candles.length - 2; i++) {
+    const prev2 = candles[i-2], prev1 = candles[i-1], cur = candles[i], nxt1 = candles[i+1], nxt2 = candles[i+2];
+    if (cur.h >= prev1.h && cur.h >= prev2.h && cur.h >= nxt1.h && cur.h >= nxt2.h) {
+      const label = (lastHigh === null || cur.h >= lastHigh.price) ? "HH" : "LH";
+      if (lastHigh && cur.h > lastHigh.price) events.push({ kind: "BOS", dir: "BULL", idx: i, price: cur.h });
+      lastHigh = { idx: i, price: cur.h, label };
+      swings.push({ idx: i, type: "high", label, price: cur.h });
+    }
+    if (cur.l <= prev1.l && cur.l <= prev2.l && cur.l <= nxt1.l && cur.l <= nxt2.l) {
+      const label = (lastLow === null || cur.l <= lastLow.price) ? "LL" : "HL";
+      if (lastLow && cur.l < lastLow.price) events.push({ kind: "BOS", dir: "BEAR", idx: i, price: cur.l });
+      lastLow = { idx: i, price: cur.l, label };
+      swings.push({ idx: i, type: "low", label, price: cur.l });
+    }
+    if (i >= 2 && candles[i-2].h < cur.l) zones.push({ id: "FVG-" + i, kind: "FVG", dir: "BULL", low: candles[i-2].h, high: cur.l, idx: i });
+    if (i >= 2 && candles[i-2].l > cur.h) zones.push({ id: "FVG-" + i, kind: "FVG", dir: "BEAR", low: cur.h, high: candles[i-2].l, idx: i });
+    const body = Math.abs(cur.c - cur.o), range = Math.max(cur.h - cur.l, 1e-9);
+    if (body / range > 0.65 && i + 1 < candles.length) {
+      zones.push({ id: "OB-" + i, kind: "OB", dir: cur.c >= cur.o ? "BULL" : "BEAR", low: Math.min(cur.o, cur.c), high: Math.max(cur.o, cur.c), idx: i });
+    }
+  }
+  const last = candles[candles.length - 1], prev = candles[candles.length - 2] || last;
+  const bias = last && prev ? (last.c >= prev.c ? "BULLISH" : "BEARISH") : "NEUTRAL";
+  if (lastHigh && lastLow && ((bias === "BULLISH" && lastLow.label === "LL") || (bias === "BEARISH" && lastHigh.label === "HH"))) {
+    events.push({ kind: "CHoCH", dir: bias === "BULLISH" ? "BULL" : "BEAR", idx: candles.length - 1, price: last.c });
+  }
+  return {
+    snapshot_id: "local-" + tf, symbol: sym, timeframe: tf, htf_bias: bias, market_open: true,
+    synthetic: false, stale: false, gate: { passed: candles.length >= 10 },
+    analysis: { bias, events }, swings, zones: zones.slice(-25)
+  };
+}
+async function fetchSync(){
+  if (state.syncing) return;
+  state.syncing = true;
+  const base = (document.getElementById("baseUrlInput").value || state.baseUrl).replace(/\/+$/, "");
+  state.baseUrl = base;
+  const sym = encodeURIComponent(state.symbol), tf = encodeURIComponent(state.timeframe);
+  const candleUrls = [
+    `${base}/api/candles?symbol=${sym}&timeframe=${tf}&limit=200`,
+    `${base}/candles?symbol=${sym}&timeframe=${tf}`,
+    `${base}/api/candles?symbol=${sym}&tf=${tf}`
+  ];
+  let gotCandles = false;
+  for (const u of candleUrls) {
+    try {
+      const r = await fetch(u, { cache: "no-store" });
+      if (!r.ok) continue;
+      const rawJson = await r.json();
+      const rows = normalizeCandles(rawJson);
+      if (rows.length) {
+        state.candles = rows;
+        gotCandles = true;
+        if (rawJson && typeof rawJson === "object" && !Array.isArray(rawJson)) {
+          state.structures = Object.assign({}, state.structures || {}, {
+            synthetic: Boolean(rawJson.synthetic),
+            stale: Boolean(rawJson.stale),
+            market_open: rawJson.market_open !== false
+          });
+        }
+        break;
+      }
+    } catch (_) {}
+  }
+  try {
+    const sr = await fetch(`${base}/api/structures?symbol=${sym}&timeframe=${tf}&profile=mobile&limit=200`, { cache: "no-store" });
+    if (sr.ok) {
+      const sJson = await sr.json();
+      if (sJson && typeof sJson === "object") state.structures = sJson;
+    }
+  } catch (_) {}
+  if (!gotCandles && !state.candles.length) {
+    document.getElementById("verdictReason").textContent = "Backend unreachable — check Render /api/candles route.";
+  }
+  if (state.candles.length) {
+    const derived = deriveStructuresFromCandles(state.candles, state.symbol, state.timeframe);
+    state.structures = Object.assign({}, derived, state.structures || {}, {
+      analysis: (state.structures && state.structures.analysis) || derived.analysis,
+      swings: (state.structures && state.structures.swings) || derived.swings,
+      zones: (state.structures && state.structures.zones) || derived.zones
+    });
+    renderVerdict(); drawChart();
+  }
+  state.syncing = false;
+}
+function reloadNow(){
+  state.symbol = document.getElementById("symSelect").value;
+  state.timeframe = document.getElementById("tfSelect").value;
+  if (window.RajBridge && RajBridge.selectMarket) RajBridge.selectMarket(state.symbol, state.timeframe);
+  fetchSync();
+}
+function renderVerdict(){
+  const s = state.structures || {}, a = s.analysis || {};
+  const isSynth = Boolean(s.synthetic || s.degraded || s.stale);
+  const passed = Boolean(s.gate && s.gate.passed);
+  let verdict = "AVOID", reason = "Gate blocked or no snapshot.";
+  if (passed && !isSynth) { verdict = "CONFIRM"; reason = "Live feed + structure gate passed. Manual confirmation only."; }
+  else if (passed && isSynth) { verdict = "WAIT / CAUTION"; reason = "Fallback/synthetic feed active — avoid aggressive live entry."; }
+  document.getElementById("verdictTitle").textContent = "CONFIRMATION: " + verdict;
+  document.getElementById("verdictReason").textContent = reason;
+  document.getElementById("biasVal").textContent = (a.bias || "-") + " / " + (s.htf_bias || "-");
+  document.getElementById("countsVal").textContent = ((s.zones || []).length) + " / " + ((a.events || []).length);
+  document.getElementById("feedBadges").innerHTML =
+    `<span class="badge ${s.synthetic?'b-warn':'b-ok'}">SYNTHETIC:${Boolean(s.synthetic)}</span>` +
+    `<span class="badge ${s.stale?'b-bad':'b-ok'}">STALE:${Boolean(s.stale)}</span>` +
+    `<span class="badge ${s.market_open!==false?'b-ok':'b-warn'}">OPEN:${s.market_open!==false}</span>`;
+  document.getElementById("snapMeta").textContent = `snapshot=${s.snapshot_id||"-"} | ${s.symbol||state.symbol} ${s.timeframe||state.timeframe}`;
+  document.getElementById("zonesList").innerHTML = (s.zones || []).slice(0,25).map(z =>
+    `<div class="item"><strong>${z.kind||"zone"}</strong> (${z.dir||""}) #${z.id||""} — low:${Number(z.low||0).toFixed(2)} high:${Number(z.high||0).toFixed(2)}</div>`
+  ).join("");
+}
+function drawChart(){
+  const cv = document.getElementById("chart"), ctx = cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const rows = state.candles.slice(-70);
+  if (!rows.length) {
+    ctx.fillStyle = "#8b98ad"; ctx.font = "13px sans-serif";
+    ctx.fillText("Waiting for candles... Tap Sync", 16, 130); return;
+  }
+  const offset = state.candles.length - rows.length;
+  const min = Math.min(...rows.map(r=>r.l)), max = Math.max(...rows.map(r=>r.h));
+  const span = Math.max(max - min, 1e-6), padTop = 22, padBot = 22, hUsable = cv.height - padTop - padBot;
+  const yOf = p => cv.height - padBot - ((p - min)/span) * hUsable, w = cv.width / rows.length;
+  const s = state.structures || {};
+  if (state.enabled.has("Order Blocks") || state.enabled.has("FVG")) {
+    (s.zones || []).slice(-10).forEach(z => {
+      if (z.kind === "OB" && !state.enabled.has("Order Blocks")) return;
+      if (z.kind === "FVG" && !state.enabled.has("FVG")) return;
+      const y1 = yOf(z.high), y2 = yOf(z.low);
+      ctx.fillStyle = z.kind === "OB" ? "rgba(0,200,150,0.12)" : "rgba(245,166,35,0.12)";
+      ctx.fillRect(0, Math.min(y1,y2), cv.width, Math.max(Math.abs(y2-y1), 4));
+    });
+  }
+  rows.forEach((r,i)=>{
+    const x = i * w, yH = yOf(r.h), yL = yOf(r.l), yO = yOf(r.o), yC = yOf(r.c), bull = r.c >= r.o;
+    ctx.strokeStyle = bull ? "#00c896" : "#ff4d5e";
+    ctx.beginPath(); ctx.moveTo(x+w/2,yH); ctx.lineTo(x+w/2,yL); ctx.stroke();
+    ctx.fillStyle = bull ? "#00c896" : "#ff4d5e";
+    ctx.fillRect(x+1.5, Math.min(yO,yC), Math.max(w-3,2), Math.max(Math.abs(yC-yO),2));
+  });
+  ctx.font = "bold 10px sans-serif";
+  if (state.enabled.has("Ext Swings") || state.enabled.has("Int Swings")) {
+    (s.swings || []).forEach(sw => {
+      const li = sw.idx - offset;
+      if (li < 0 || li >= rows.length) return;
+      const x = li * w + w/2, y = sw.type === "high" ? yOf(rows[li].h) - 6 : yOf(rows[li].l) + 14;
+      ctx.fillStyle = sw.type === "high" ? "#00c896" : "#ff4d5e";
+      ctx.fillText(sw.label, Math.max(2, x - 8), Math.min(cv.height - 4, Math.max(12, y)));
+    });
+  }
+  ((s.analysis && s.analysis.events) || []).slice(-8).forEach(ev => {
+    if (ev.kind === "BOS" && !state.enabled.has("BOS")) return;
+    if (ev.kind === "CHoCH" && !state.enabled.has("CHoCH")) return;
+    const li = ev.idx - offset;
+    if (li < 0 || li >= rows.length) return;
+    const x = li * w + w/2, y = yOf(ev.price);
+    ctx.strokeStyle = ev.kind === "CHoCH" ? "#f5a623" : "#e6edf7";
+    ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cv.width - 4, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = ev.kind === "CHoCH" ? "#f5a623" : "#e6edf7";
+    ctx.fillText(ev.kind, cv.width - 44, y - 3);
+  });
+}
+function persistJournal(){
+  const raw = JSON.stringify(state.journal);
+  try { localStorage.setItem("raj_journal", raw); } catch (_) {}
+  if (window.RajBridge && RajBridge.saveJournal) RajBridge.saveJournal(raw);
+}
+function addTrade(){
+  const row = {
+    pair: document.getElementById("jMarket").value || state.symbol,
+    side: document.getElementById("jSide").value,
+    lot: document.getElementById("jLot").value || "0.01",
+    pnl: document.getElementById("jPnl").value || "0",
+    cap: document.getElementById("jCap").value || "0"
+  };
+  state.journal.unshift(row);
+  persistJournal();
+  renderJournal();
+}
+function renderJournal(){
+  document.getElementById("jBody").innerHTML = state.journal.map(r =>
+    `<tr><td>${r.pair}</td><td>${r.side}</td><td>${r.lot}</td><td>${r.pnl}</td><td>${r.cap}</td></tr>`
+  ).join("");
+}
+function exportCsv(){
+  const lines = ["pair,side,lot,pnl,cap", ...state.journal.map(r=>`${r.pair},${r.side},${r.lot},${r.pnl},${r.cap}`)];
+  if (window.RajBridge && RajBridge.exportFile) RajBridge.exportFile("raj_journal.csv", lines.join("\n"));
+}
+function exportJson(){ if (window.RajBridge && RajBridge.exportFile) RajBridge.exportFile("raj_backup.json", JSON.stringify(state.journal,null,2)); }
+function importJson(){ if (window.RajBridge && RajBridge.requestImport) RajBridge.requestImport(); }
+function updateCode(){ const v = document.getElementById("newCodeInput").value.trim(); if (v && window.RajBridge && RajBridge.setSecretCode) RajBridge.setSecretCode(v); }
+function lockApp(){ if (window.RajBridge && RajBridge.lockApp) RajBridge.lockApp(); }
+window.RajApp = {
+  setBusy(){}, setTab,
+  onBootstrap(b){
+    state.bootstrapped = true;
+    state.baseUrl = b.baseUrl || state.baseUrl;
+    state.symbol = b.symbol || state.symbol;
+    state.timeframe = b.timeframe || state.timeframe;
+    document.getElementById("baseUrlInput").value = state.baseUrl;
+    document.getElementById("symSelect").value = state.symbol;
+    document.getElementById("tfSelect").valu
