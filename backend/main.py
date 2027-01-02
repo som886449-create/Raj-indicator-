@@ -34,7 +34,9 @@ from typing import Any, AsyncIterator, Mapping
 
 from fastapi import FastAPI, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from pathlib import Path
+from fastapi.responses import HTMLResponse, JSONResponse
+
 
 from backend import data_feed
 from backend.data_feed import (
@@ -514,3 +516,18 @@ async def ws_structures(
         state.ws_clients = max(0, state.ws_clients - 1)
         with contextlib.suppress(Exception):
             await websocket.close()
+            @app.get("/", response_class=HTMLResponse)
+async def serve_terminal() -> HTMLResponse:
+    for p in (
+        Path("terminal.html"),
+        Path("app/src/main/assets/terminal.html"),
+        Path("frontend/terminal.html"),
+    ):
+        if p.exists():
+            return HTMLResponse(p.read_text(encoding="utf-8"))
+    return HTMLResponse(
+        "<h3>RAJ INDICATOR Server Live</h3>"
+        "<p>Add terminal.html to repo root to open UI here.</p>"
+        "<p><a href='/api/health'>/api/health</a> | <a href='/api/markets'>/api/markets</a></p>"
+    )
+
