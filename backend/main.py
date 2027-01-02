@@ -35,7 +35,13 @@ from typing import Any, AsyncIterator, Mapping
 from fastapi import FastAPI, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
-from fastapi.responses import HTMLResponse, FileResponse
+@app.get("/", response_class=HTMLResponse)
+async def serve_terminal():
+    for p in (Path("terminal.html"), Path(__file__).resolve().parent.parent / "terminal.html"):
+        if p.is_file():
+            return HTMLResponse(p.read_text(encoding="utf-8", errors="replace"))
+    return HTMLResponse("<h3>RAJ INDICATOR Server Live</h3>")
+
 
 
 from backend import data_feed
