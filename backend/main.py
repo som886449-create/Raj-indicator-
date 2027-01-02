@@ -30,21 +30,12 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, AsyncIterator, Mapping
 
 from fastapi import FastAPI, Query, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse
-
 from fastapi.middleware.cors import CORSMiddleware
-from pathlib import Path
-@app.get("/", response_class=HTMLResponse)
-async def serve_terminal():
-    for p in (Path("terminal.html"), Path(__file__).resolve().parent.parent / "terminal.html"):
-        if p.is_file():
-            return HTMLResponse(p.read_text(encoding="utf-8", errors="replace"))
-    return HTMLResponse("<h3>RAJ INDICATOR Server Live</h3>")
-
-
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from backend import data_feed
 from backend.data_feed import (
@@ -188,8 +179,10 @@ def _client_key(request: Request) -> str:
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = Settings.from_env()
-    logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO),
-                        format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.basicConfig(
+        level=getattr(logging, settings.log_level, logging.INFO),
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
     state = AppState(settings=settings, limiter=TokenBucketLimiter(settings.rate_limit_rpm))
     app.state.raj = state
 
@@ -205,8 +198,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             stale_bar_multiple=settings.stale_bar_multiple,
             cache=data_feed.CandleCache(max_keys=settings.cache_keys, max_candles=settings.max_candles),
         )
-        log.info("config_loaded structures=%d markets=%d offline=%s",
-                 len(state.config.specs), len(state.config.markets), settings.offline)
+        log.info(
+            "config_loaded structures=%d markets=%d offline=%s",
+            len(state.config.specs),
+            len(state.config.markets),
+            settings.offline,
+        )
     except ConfigError as exc:
         state.config_error = exc
         log.error("config_invalid code=%s detail=%s", exc.code, exc.detail or "-")
@@ -292,6 +289,27 @@ def _parse_bool(raw: str | None) -> bool:
 # HTTP routes
 # --------------------------------------------------------------------------- #
 
+@app.get("/", response_class=HTMLResponse)
+async def serve_terminal() -> HTMLResponse:
+    base_dir = Path(__file__).resolve().parent.parent
+    candidates = [
+        Path("terminal.html"),
+        base_dir / "terminal.html",
+        Path("app/src/main/assets/terminal.html"),
+        base_dir / "app/src/main/assets/terminal.html",
+        Path("frontend/terminal.html"),
+        base_dir / "frontend/terminal.html",
+    ]
+    for p in candidates:
+        if p.is_file():
+            return HTMLResponse(p.read_text(encoding="utf-8", errors="replace"))
+    return HTMLResponse(
+        "<h3>RAJ INDICATOR Server Live</h3>"
+        "<p>Add terminal.html to repo root to open UI here.</p>"
+        "<p><a href='/api/health'>/api/health</a> | <a href='/api/markets'>/api/markets</a></p>"
+    )
+
+
 @app.get("/api/health")
 async def health(request: Request) -> JSONResponse:
     """Liveness probe. Always 200 so Render keeps the service routable."""
@@ -316,8 +334,6 @@ async def health(request: Request) -> JSONResponse:
         "advisory_only": True,
     }
     return JSONResponse(status_code=200, content=body)
-
-
 
 
 @app.get("/api/ready")
@@ -524,17 +540,3 @@ async def ws_structures(
         state.ws_clients = max(0, state.ws_clients - 1)
         with contextlib.suppress(Exception):
             await websocket.close()
-@app.get("/", response_class=HTMLResponse)
-async def serve_terminal() -> HTMLResponse:
-    for p in (
-        Path("terminal.html"),
-        Path("app/src/main/assets/terminal.html"),
-        Path("frontend/terminal.html"),
-    ):
-        if p.exists():
-            return HTMLResponse(p.read_text(encoding="utf-8"))
-    return HTMLResponse(
-        "<h3>RAJ INDICATOR Server Live</h3>"
-        "<p>Add terminal.html to repo root to open UI here.</p>"
-        "<p><a href='/api/health'>/api/health</a> | <a href='/api/markets'>/api/markets</a></p>"
-    )
