@@ -516,7 +516,7 @@ async def ws_structures(
         state.ws_clients = max(0, state.ws_clients - 1)
         with contextlib.suppress(Exception):
             await websocket.close()
-            @app.get("/", response_class=HTMLResponse)
+@app.get("/", response_class=HTMLResponse)
 async def serve_terminal() -> HTMLResponse:
     for p in (
         Path("terminal.html"),
@@ -530,4 +530,3 @@ async def serve_terminal() -> HTMLResponse:
         "<p>Add terminal.html to repo root to open UI here.</p>"
         "<p><a href='/api/health'>/api/health</a> | <a href='/api/markets'>/api/markets</a></p>"
     )
-
